@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="UTF-8">
+
+<title>Sidequests</title>
+
+<style>
+
+body{
+
+    font-family: Arial, sans-serif;
+
+    background:#2b2b2b;
+
+    color:#ddd;
+
+    text-align:center;
+
+    margin:0;
+
+    padding:0;
+
+}
+
+h1{
+
+    margin-top:100px;
+    font-size: 70px;
+
+}
+
+.container{
+
+    max-width:800px;
+
+    margin:auto;
+
+    padding:20px;
+
+}
+
+input{
+
+    padding:10px;
+
+    margin:5px;
+
+    border-radius:5px;
+
+    border:none;
+
+    background:#444;
+
+    color:#ddd;
+
+}
+
+button{
+
+    padding:10px 15px;
+
+    margin:5px;
+
+    border:none;
+
+    border-radius:6px;
+
+    background:#00ba72;
+
+    color:white;
+
+    cursor:pointer;
+
+}
+
+button:hover{
+
+    background:#00ba73;
+
+}
+
+.card{
+
+    background: linear-gradient(135deg, #2d2d2d, #3f3f3f, #2d2d2d);
+
+    padding:20px;
+
+    margin-top:50px;
+
+    border-radius:10px;
+
+}
+
+.quest{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    margin:10px 0;
+
+    background:#4a4a4a;
+
+    padding:10px;
+
+    border-radius:6px;
+
+}
+
+.leaderboard-item{
+
+    padding:6px;
+
+}
+
+#game, #adminPanel{
+
+    display:none;
+
+}
+
+.levelBar{
+
+    height:20px;
+
+    background:#555;
+
+    border-radius:10px;
+
+    overflow:hidden;
+
+    margin-top:10px;
+
+}
+
+.levelProgress{
+
+    height:100%;
+
+    background:#00ff9d;
+
+    width:0%;
+
+}
+
+.leaderboard-top{
+    font-size:22px;
+    font-weight:bold;
+    padding:10px;
+}
+
+.gold{
+    color:#FFD700;
+}
+
+.silver{
+    color:#C0C0C0;
+}
+
+.bronze{
+    color:#cd7f32;
+}
+
+</style>
+
+</head>
+
+<body>
+
+
+<h1>Sidequests</h1>
+
+<h3>Programeret Af: Panini</h3>
+
+<div class="container">
+
+
+<div id="auth" class="card">
+
+<h2>Login eller Registrer</h2>
+
+<input id="username" placeholder="Brugernavn">
+
+<input id="password" type="password" placeholder="Kode">
+
+<br>
+
+<button onclick="register()">Register</button>
+
+<button onclick="login()">Login</button>
+
+<p id="authMsg"></p>
+
+</div>
+
+
+<div id="game">
+
+
+<div class="card">
+
+<h2 id="welcome"></h2>
+
+<p>Rank: <span id="rank">1</span> | XP: <span id="xp">0</span></p>
+
+<div class="levelBar">
+
+    <div class="levelProgress" id="xpBar"></div>
+
+</div>
+
+<button onclick="logout()">Logout</button>
+
+</div>
+
+
+<div class="card">
+
+<h3>Sidequests</h3>
+
+<div class="quest">
+
+    <span>Ta' en klassekamerats taske og lås den inde (+50 XP)</span>
+
+    <button onclick="completeQuest(50)">Complete</button>
+
+</div>
+
+<div class="quest">
+
+    <span>Gå ud og råb på toppen af bakken midt i en dansk time (+30 XP)</span>
+
+    <button onclick="completeQuest(30)">Complete</button>
+
+</div>
+
+<div class="quest">
+
+    <span>Åbn døren til kontorgangen og råb derind (+150 XP)</span>
+
+    <button onclick="completeQuest(150)">Complete</button>
+
+</div>
+
+
+<div class="card">
+
+<h3>Kæmpe Sidequests</h3>
+
+<div class="quest">
+
+    <span>Stjæl runes vægur fra han kontor på bibloteket (+900 XP)</span>
+
+    <button onclick="completeQuest(900)">Complete</button>
+
+</div>
+
+<div class="quest">
+
+    <span>Stjæl en flaske maling fra billedekunst (+600 XP)</span>
+
+    <button onclick="completeQuest(600)">Complete</button>
+
+</div>
+
+<div class="quest">
+
+    <span>Bryd ned i kælderen i den gule bygning (+400 XP)</span>
+
+    <button onclick="completeQuest(400)">Complete</button>
+
+</div>
+
+<div class="quest">
+
+    <span>Bryd ind i telefonskabet (+300 XP)</span>
+
+    <button onclick="completeQuest(300)">Complete</button>
+
+</div>
+
+</div>
+
+
+<div class="card">
+
+<h3>Leaderboard</h3>
+
+<ol id="leaderboard"></ol>
+
+</div>
+
+
+</div>
+
+
+<div id="adminPanel" class="card">
+
+<h2>Admin Panel</h2>
+
+<p>Only <b>panini</b> can see this.</p>
+
+<h3>Delete User</h3>
+
+<input id="deleteUserInput" placeholder="Username to delete">
+
+<button onclick="deleteUser()">Delete</button>
+
+<h3>Withdraw XP</h3>
+
+<input id="withdrawUserInput" placeholder="Username to withdraw XP from">
+
+<input id="withdrawAmount" type="number" placeholder="XP amount">
+
+<button onclick="withdrawXP()">Withdraw</button>
+
+</div>
+
+
+</div>
+
+
+<script>
+
+let currentUser = null;
+
+
+// Predefine panini admin if not exists
+
+let users = JSON.parse(localStorage.getItem("sidequestUsers")) || {};
+
+if(!users['panini']){
+
+    users['panini'] = {password:'Uffe2021', xp:0};
+
+    localStorage.setItem("sidequestUsers", JSON.stringify(users));
+
+}
+
+
+// Get users
+
+function getUsers(){
+
+    return JSON.parse(localStorage.getItem("sidequestUsers")) || {};
+
+}
+
+
+// Save users
+
+function saveUsers(users){
+
+    localStorage.setItem("sidequestUsers", JSON.stringify(users));
+
+}
+
+
+// Register
+
+function register(){
+
+    let username = document.getElementById("username").value.trim();
+
+    let password = document.getElementById("password").value.trim();
+
+    let users = getUsers();
+
+    if(!username || !password){
+
+        document.getElementById("authMsg").innerText="Skriv brugernavn og kode";
+
+        return;
+
+    }
+
+    if(username==='panini'){
+
+        document.getElementById("authMsg").innerText="Kan ikke registrere som panini";
+
+        return;
+
+    }
+
+    if(users[username]){
+
+        document.getElementById("authMsg").innerText="Brugeren findes allerede";
+
+        return;
+
+    }
+
+    users[username] = {password: password, xp:0};
+
+    saveUsers(users);
+
+    document.getElementById("authMsg").innerText="Registreret, du kan nu logge ind";
+
+}
+
+
+// Login
+
+function login(){
+
+    let username = document.getElementById("username").value.trim();
+
+    let password = document.getElementById("password").value.trim();
+
+    let users = getUsers();
+
+    if(!username || !password){
+
+        document.getElementById("authMsg").innerText="Skriv brugernavn og kode";
+
+        return;
+
+    }
+
+    if(!users[username] || users[username].password!==password){
+
+        document.getElementById("authMsg").innerText="Forkert brugernavn eller kode";
+
+        return;
+
+    }
+
+    currentUser=username;
+
+    document.getElementById("auth").style.display="none";
+
+    document.getElementById("game").style.display="block";
+
+    document.getElementById("welcome").innerText="Velkommen "+username;
+
+    // Show admin panel if panini
+
+    if(currentUser==='panini'){
+
+        document.getElementById("adminPanel").style.display="block";
+
+    }
+
+    updateStats();
+
+    updateLeaderboard();
+
+}
+
+
+// Logout
+
+function logout(){
+
+    location.reload();
+
+}
+
+
+// Rank
+
+function getRank(xp){
+
+    if(xp >= 5000){
+        return {name:"Emeraldt", color:"#2fc452"};
+    }
+    if(xp >= 2500){
+        return {name:"Diamant", color:"#228ebf"};
+    }
+    if(xp >= 1250){
+        return {name:"Platinum", color:"#6dbfb6"};
+    }
+    if(xp >= 500){
+        return {name:"Guld", color:"#FFD700"};
+    }
+    if(xp >= 200){
+        return {name:"Sølv", color:"#C0C0C0"};
+    }
+    return {name:"Bronze", color:"#cd7f32"};
+}
+
+
+// Complete quest
+
+function completeQuest(points){
+
+    let users=getUsers();
+
+    users[currentUser].xp += points;
+
+    saveUsers(users);
+
+    updateStats();
+
+    updateLeaderboard();
+
+}
+
+
+// Update stats
+
+function updateStats(){
+
+    let users = getUsers();
+    let user = users[currentUser];
+    let rank = getRank(user.xp);
+
+    document.getElementById("xp").innerText = user.xp;
+
+    let rankElement = document.getElementById("rank");
+    rankElement.innerText = rank.name;
+    rankElement.style.color = rank.color;
+
+    let percent = user.xp % 100;
+    document.getElementById("xpBar").style.width = percent + "%";
+
+}
+
+
+// Leaderboard
+
+function updateLeaderboard(){
+
+    let users = getUsers();
+    let sorted = Object.entries(users).sort((a,b)=> b[1].xp - a[1].xp);
+
+    let board = document.getElementById("leaderboard");
+    board.innerHTML="";
+
+    sorted.slice(0,3).forEach((user,index)=>{
+
+        let li = document.createElement("li");
+
+        if(index === 0){
+            li.className = "leaderboard-top gold";
+            li.innerHTML = "🥇 " + user[0] + " — " + user[1].xp + " XP";
+        }
+
+        else if(index === 1){
+            li.className = "leaderboard-top silver";
+            li.innerHTML = "🥈 " + user[0] + " — " + user[1].xp + " XP";
+        }
+
+        else if(index === 2){
+            li.className = "leaderboard-top bronze";
+            li.innerHTML = "🥉 " + user[0] + " — " + user[1].xp + " XP";
+        }
+
+        board.appendChild(li);
+
+    });
+
+}
+
+
+// Admin: Delete user
+
+function deleteUser(){
+
+    if(currentUser!=='panini'){alert("Only panini can do this"); return;}
+
+    let delUser = document.getElementById("deleteUserInput").value.trim();
+
+    if(delUser==='panini'){alert("Cannot delete panini"); return;}
+
+    let users = getUsers();
+
+    if(users[delUser]){
+
+        delete users[delUser];
+
+        saveUsers(users);
+
+        alert("Deleted "+delUser);
+
+        updateLeaderboard();
+
+    } else alert("User not found");
+
+}
+
+
+// Admin: Withdraw XP
+
+function withdrawXP(){
+
+    if(currentUser!=='panini'){alert("Only panini can do this"); return;}
+
+    let userTarget = document.getElementById("withdrawUserInput").value.trim();
+
+    let amount = parseInt(document.getElementById("withdrawAmount").value);
+
+    if(isNaN(amount) || amount<=0){alert("Enter valid XP"); return;}
+
+    let users = getUsers();
+
+    if(users[userTarget]){
+
+        users[userTarget].xp = Math.max(0, users[userTarget].xp - amount);
+
+        saveUsers(users);
+
+        alert("Withdrew "+amount+" XP from "+userTarget);
+
+        updateLeaderboard();
+
+        if(userTarget===currentUser) updateStats();
+
+    } else alert("Bruger ikke fundet");
+
+}
+
+</script>
+
+
+</body>
+
+</html>
+
